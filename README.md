@@ -72,6 +72,7 @@ No uploads, no accounts, no ads. Everything happens on your computer.
 | **macOS** | [Download .dmg](https://github.com/tran-minh-khoi/SATF/releases/latest) | macOS 13 Ventura or later · Apple Silicon & Intel |
 | **macOS (App Store)** | [Mac App Store](https://apps.apple.com/us/app/satf-drag-shake-convert/id6829996655?mt=12) | macOS 13 Ventura or later · Apple Silicon & Intel |
 | **Windows** | [Download installer (.exe)](https://github.com/tran-minh-khoi/SATF/releases/latest) | Windows 10 (2004) or later · 64-bit |
+| **Windows (winget)** | `winget install --id TranMinhKhoi.SATF -e` | Windows 10 (2004) or later · 64-bit |
 
 All versions are on the [Releases page](https://github.com/tran-minh-khoi/SATF/releases).
 
@@ -82,6 +83,14 @@ All versions are on the [Releases page](https://github.com/tran-minh-khoi/SATF/r
 3. Look for the SATF icon in the menu bar. That's where Settings, Shelf and Add-ons live.
 
 ### Installing on Windows
+
+With winget, in PowerShell or Windows Terminal:
+
+```powershell
+winget install --id TranMinhKhoi.SATF -e
+```
+
+Or download the installer:
 
 1. Run **SATF-Setup**. Pick your language and any add-ons you want now (you can skip them).
 2. If Windows shows *"Windows protected your PC"*, click **More info → Run anyway**.

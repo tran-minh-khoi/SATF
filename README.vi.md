@@ -64,10 +64,17 @@ Không tải lên mạng, không cần tài khoản, không quảng cáo. Mọi 
 | **macOS** | [Tải file .dmg](https://github.com/tran-minh-khoi/SATF/releases/latest) | macOS 13 trở lên · Apple Silicon và Intel |
 | **macOS (App Store)** | [Mac App Store](https://apps.apple.com/us/app/satf-drag-shake-convert/id6829996655?mt=12) | macOS 13 trở lên · Apple Silicon và Intel |
 | **Windows** | [Tải bộ cài (.exe)](https://github.com/tran-minh-khoi/SATF/releases/latest) | Windows 10 (2004) trở lên · 64-bit |
+| **Windows (winget)** | `winget install --id TranMinhKhoi.SATF -e` | Windows 10 (2004) trở lên · 64-bit |
 
 **macOS:** mở DMG, kéo SATF vào Applications rồi mở là chạy (app đã được Apple ký và kiểm tra).
 
-**Windows:** chạy SATF-Setup, chọn ngôn ngữ và các gói muốn tải (bỏ qua cũng được). Nếu hiện *"Windows protected your PC"*: bấm **More info → Run anyway**.
+**Windows:** cài bằng winget trong PowerShell hoặc Windows Terminal:
+
+```powershell
+winget install --id TranMinhKhoi.SATF -e
+```
+
+Hoặc tải bộ cài rồi chạy SATF-Setup, chọn ngôn ngữ và các gói muốn tải (bỏ qua cũng được). Nếu hiện *"Windows protected your PC"*: bấm **More info → Run anyway**.
 
 > Bản macOS đã được Apple ký và kiểm tra. Bản Windows chưa có chữ ký số nên SmartScreen hỏi một lần. Mã nguồn có sẵn ở đây để bạn kiểm tra hoặc tự build.
 
