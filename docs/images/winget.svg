@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="318" viewBox="0 0 780 318" role="img" aria-label="Demo: winget install --id TranMinhKhoi.SATF -e installs SATF on Windows">
+<style>text{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}@keyframes cover{0%,4.44%{transform:translateX(0)}28.89%,100%{transform:translateX(337px)}}.cover{animation:cover 9.0s steps(40) infinite}@keyframes fade{0%,93.33%{opacity:1}98.89%,100%{opacity:0}}.fade{animation:fade 9.0s infinite}@keyframes l0{0%,33.33%{opacity:0}34.22%,100%{opacity:1}}.l0{animation:l0 9.0s infinite}@keyframes l1{0%,41.11%{opacity:0}42.00%,100%{opacity:1}}.l1{animation:l1 9.0s infinite}@keyframes l2{0%,51.11%{opacity:0}52.00%,100%{opacity:1}}.l2{animation:l2 9.0s infinite}@keyframes l3{0%,57.78%{opacity:0}58.67%,100%{opacity:1}}.l3{animation:l3 9.0s infinite}@keyframes l4{0%,66.67%{opacity:0}67.56%,100%{opacity:1}}.l4{animation:l4 9.0s infinite}@keyframes l5{0%,74.44%{opacity:0}75.33%,100%{opacity:1}}.l5{animation:l5 9.0s infinite}@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}.cursor{animation:blink 1s steps(1) infinite}@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important}rect.cover{display:none}}</style>
+<rect width="780" height="318" rx="10" fill="#0d1117" stroke="#30363d"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f57"/><circle cx="42" cy="20" r="6" fill="#febc2e"/><circle cx="62" cy="20" r="6" fill="#28c840"/>
+<text x="390" y="25" text-anchor="middle" fill="#8b949e" style="font-size:13px">SATF — PowerShell</text>
+<g class="fade">
+<text x="24" y="72"><tspan fill="#79c0ff">PS C:\&gt; </tspan><tspan fill="#c9d1d9">winget install --id TranMinhKhoi.SATF -e</tspan></text>
+<rect class="cover" x="91" y="57" width="347" height="21" fill="#0d1117"/>
+<text class="l0" x="24" y="117"><tspan fill="#c9d1d9">Found SATF [TranMinhKhoi.SATF]</tspan></text>
+<text class="l1" x="24" y="141"><tspan fill="#c9d1d9">Downloading installer…</tspan></text>
+<text class="l2" x="24" y="165"><tspan fill="#c9d1d9">Successfully verified installer hash</tspan></text>
+<text class="l3" x="24" y="189"><tspan fill="#c9d1d9">Starting package install…</tspan></text>
+<text class="l4" x="24" y="213"><tspan fill="#3fb950">Successfully installed</tspan></text>
+<text class="l5" x="24" y="249"><tspan fill="#79c0ff">PS C:\&gt; </tspan></text>
+<g class="l5"><rect class="cursor" x="91" y="236" width="8" height="16" fill="#c9d1d9"/></g>
+</g>
+</svg>

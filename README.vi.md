@@ -22,6 +22,7 @@
     </picture>
   </a>
   <a href="https://launchstag.com/p/satf"><img alt="Featured on Launchstag" width="198" height="62" src="https://launchstag.com/badge-light.svg"></a>
+  <a href="https://www.trymacapps.com"><img alt="Featured on TryMacApps" width="200" height="67" src="https://www.trymacapps.com/badge.png"></a>
 </p>
 
 <p align="center"><a href="https://mktechvn.com/vi/satf"><b>Trang web</b></a> · <a href="README.md">English</a></p>
@@ -73,6 +74,10 @@ Không tải lên mạng, không cần tài khoản, không quảng cáo. Mọi 
 ```powershell
 winget install --id TranMinhKhoi.SATF -e
 ```
+
+<p align="center">
+  <img src="docs/images/winget.svg" alt="Demo: winget install --id TranMinhKhoi.SATF -e cài SATF trên Windows" width="760">
+</p>
 
 Hoặc tải bộ cài rồi chạy SATF-Setup, chọn ngôn ngữ và các gói muốn tải (bỏ qua cũng được). Nếu hiện *"Windows protected your PC"*: bấm **More info → Run anyway**.
 

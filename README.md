@@ -23,6 +23,7 @@
     </picture>
   </a>
   <a href="https://launchstag.com/p/satf"><img alt="Featured on Launchstag" width="198" height="62" src="https://launchstag.com/badge-light.svg"></a>
+  <a href="https://www.trymacapps.com"><img alt="Featured on TryMacApps" width="200" height="67" src="https://www.trymacapps.com/badge.png"></a>
 </p>
 
 <p align="center">
@@ -89,6 +90,10 @@ With winget, in PowerShell or Windows Terminal:
 ```powershell
 winget install --id TranMinhKhoi.SATF -e
 ```
+
+<p align="center">
+  <img src="docs/images/winget.svg" alt="Demo: winget install --id TranMinhKhoi.SATF -e installs SATF on Windows" width="760">
+</p>
 
 Or download the installer:
 
