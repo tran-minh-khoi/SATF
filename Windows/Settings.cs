@@ -41,6 +41,8 @@ public class AppSettings
     public int TargetSizeKB { get; set; } = 1000;
     /// Cạnh dài tối đa của nút "Thu nhỏ", tính bằng pixel
     public int ResizeEdge { get; set; } = 1920;
+    /// Gộp PDF nhiều trang thành một ảnh dài khi chuyển sang PNG/JPG
+    public bool MergePdfToImage { get; set; } = true;
     /// Tự kiểm tra bản mới trên GitHub (mỗi ngày một lần)
     public bool AutoUpdateCheck { get; set; } = true;
 

@@ -9,6 +9,12 @@ All notable changes to SATF are listed here. Versions follow [Semantic Versionin
 - No automatic updates, add-ons, support window or uninstaller (the App Store handles these). Excel & PowerPoint conversion is not available.
 - `build-appstore.sh` builds a signed `.pkg`; listing text, review notes and screenshots in `appstore/`.
 
+## [1.3.2] — 2026-12-18
+
+### Changed
+- **PDF to PNG/JPG makes one image**: a multi-page PDF now becomes a single tall image with every page stacked top to bottom, like scrolling the PDF. To get one image per page again, turn off **Settings → Images → Merge multi-page PDF into one image** (Mac and Windows).
+- **Stack keeps the image format**: stacking several images now saves in the format of the first image (PNG, JPG, WebP, HEIC, TIFF, BMP, AVIF) instead of always JPG unless every image was PNG.
+
 ## [1.3.1] — 2026-11-12
 
 ### Changed

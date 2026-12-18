@@ -128,6 +128,7 @@ struct SettingsView: View {
                 Picker(L("Resize to", "Thu nhỏ còn"), selection: $settings.resizeEdge) {
                     ForEach(Settings.resizeEdgeChoices, id: \.self) { Text(L("\($0)px long side", "cạnh dài \($0)px")).tag($0) }
                 }
+                Toggle(L("Merge multi-page PDF into one image", "Gộp PDF nhiều trang thành 1 ảnh"), isOn: $settings.mergePdfToImage)
                 Text(L("Edited images are saved as new files. The originals are never changed.",
                        "Ảnh sau khi sửa được lưu thành file mới, ảnh gốc giữ nguyên."))
                     .font(.caption)

@@ -129,6 +129,10 @@ final class Settings: ObservableObject {
     @Published var resizeEdge: Int {
         didSet { defaults.set(resizeEdge, forKey: "resizeEdge") }
     }
+    /// Gộp PDF nhiều trang thành một ảnh dài khi chuyển sang PNG/JPG
+    @Published var mergePdfToImage: Bool {
+        didSet { defaults.set(mergePdfToImage, forKey: "mergePdfToImage") }
+    }
     /// Tự kiểm tra bản mới trên GitHub (mỗi ngày một lần)
     @Published var autoUpdateCheck: Bool {
         didSet { defaults.set(autoUpdateCheck, forKey: "autoUpdateCheck") }
@@ -162,6 +166,7 @@ final class Settings: ObservableObject {
         compressLevel = CompressLevel(rawValue: defaults.string(forKey: "compressLevel") ?? "") ?? .balanced
         targetSizeKB = defaults.object(forKey: "targetSizeKB") as? Int ?? 1000
         resizeEdge = defaults.object(forKey: "resizeEdge") as? Int ?? 1920
+        mergePdfToImage = defaults.object(forKey: "mergePdfToImage") as? Bool ?? true
         autoUpdateCheck = defaults.object(forKey: "autoUpdateCheck") as? Bool ?? true
 
         if let display = defaults.string(forKey: "hotKeyDisplay") {

@@ -349,7 +349,7 @@ public static class Converter
         var doc = global::Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(file).AsTask().GetAwaiter().GetResult();
         if (doc.IsPasswordProtected) throw new InvalidOperationException(L("This PDF is password-protected", "File PDF đang khoá mật khẩu"));
 
-        var output = new List<string>();
+        var pages = new List<BitmapSource>();
         for (uint i = 0; i < doc.PageCount; i++)
         {
             using var page = doc.GetPage(i);
@@ -362,12 +362,26 @@ public static class Converter
             page.RenderToStreamAsync(ras, opts).AsTask().GetAwaiter().GetResult();
             using var stream = ras.AsStreamForRead();
             var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+            frame.Freeze();
+            pages.Add(frame);
+        }
+        if (pages.Count == 0) throw new InvalidOperationException(L("This PDF is empty", "File PDF trống"));
 
-            var dst = Destination(nameFrom, fmt, doc.PageCount > 1 ? $"-{i + 1}" : "");
-            Encode(frame, dst, fmt);
+        if (pages.Count > 1 && AppSettings.Current.MergePdfToImage)
+        {
+            var merged = StackBitmaps(pages);
+            var dst = Destination(nameFrom, fmt);
+            Encode(merged, dst, fmt);
+            return [dst];
+        }
+
+        var output = new List<string>();
+        for (int i = 0; i < pages.Count; i++)
+        {
+            var dst = Destination(nameFrom, fmt, pages.Count > 1 ? $"-{i + 1}" : "");
+            Encode(pages[i], dst, fmt);
             output.Add(dst);
         }
-        if (output.Count == 0) throw new InvalidOperationException(L("This PDF is empty", "File PDF trống"));
         return output;
     }
 
@@ -517,10 +531,9 @@ public static class Converter
         }
     }
 
-    /// Nhiều ảnh -> một ảnh dài, xếp từ trên xuống theo thứ tự đang cầm, cùng chiều rộng.
-    private static string StackImages(IReadOnlyList<string> files)
+    /// Ghép danh sách ảnh theo chiều dọc, cùng chiều rộng, từ trên xuống dưới.
+    private static RenderTargetBitmap StackBitmaps(IReadOnlyList<BitmapSource> images)
     {
-        var images = files.Select(DecodeOriented).ToList();
         // ponytail: giới hạn kích thước cố định để không ngốn RAM; muốn ảnh lớn hơn thì cho chọn trong Cài đặt
         int width = Math.Min(images.Max(i => i.PixelWidth), 1600);
         int Height(int w) => images.Sum(i => (int)Math.Round(i.PixelHeight * (double)w / i.PixelWidth));
@@ -541,10 +554,18 @@ public static class Converter
         }
         var rtb = new RenderTargetBitmap(width, total, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(dv);
+        return rtb;
+    }
 
-        bool allPng = files.All(f => ExtOf(f) == "PNG");
-        var dst = Destination(files[0], allPng ? "PNG" : "JPG", L(" (stacked)", " (ghép)"));
-        File.WriteAllBytes(dst, EncodeImage(rtb, allPng ? "PNG" : "JPG", 90));
+    /// Nhiều ảnh -> một ảnh dài, xếp từ trên xuống theo thứ tự đang cầm, cùng chiều rộng, giữ đúng định dạng gốc nếu lưu được.
+    private static string StackImages(IReadOnlyList<string> files)
+    {
+        var images = files.Select(DecodeOriented).ToList();
+        var rtb = StackBitmaps(images);
+        var firstExt = ExtOf(files[0]);
+        var outFmt = EditableExts.Contains(firstExt) ? firstExt : "JPG";
+        var dst = Destination(files[0], outFmt, L(" (stacked)", " (ghép)"));
+        File.WriteAllBytes(dst, EncodeImage(rtb, outFmt, 90));
         return dst;
     }
 

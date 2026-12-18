@@ -455,8 +455,7 @@ enum Converter {
 
         guard let type = format.imageType else { throw ConvertError(L("Unsupported format", "Định dạng không hợp lệ")) }
         let scale: CGFloat = 2            // ~144 DPI, đủ nét để xem/gửi
-        let multiPage = doc.pageCount > 1 // nhiều trang -> ten-1.png, ten-2.png...
-        var output: [URL] = []
+        var pages: [CGImage] = []
 
         for i in 0..<doc.pageCount {
             guard let page = doc.page(at: i) else { continue }
@@ -466,13 +465,24 @@ enum Converter {
 
             let thumb = page.thumbnail(of: pixelSize, for: .mediaBox)
             guard let cg = render(thumb, pixelSize: pixelSize, background: CGColor(gray: 1, alpha: 1)) else { continue }
+            pages.append(cg)
+        }
+        if pages.isEmpty { throw ConvertError(L("This PDF is empty", "File PDF trống")) }
 
-            let dst = destination(for: name, ext: format.ext, suffix: multiPage ? "-\(i + 1)" : "")
-            try writeImage(cg, to: dst, type: type,
-                           properties: [kCGImagePropertyDPIWidth: 72 * scale, kCGImagePropertyDPIHeight: 72 * scale])
+        let dpiProps: [CFString: Any] = [kCGImagePropertyDPIWidth: 72 * scale, kCGImagePropertyDPIHeight: 72 * scale]
+        if pages.count > 1 && Settings.shared.mergePdfToImage {
+            let merged = try stackCGImages(pages)
+            let dst = destination(for: name, ext: format.ext)
+            try writeImage(merged, to: dst, type: type, properties: dpiProps)
+            return [dst]
+        }
+
+        var output: [URL] = []
+        for (i, cg) in pages.enumerated() {
+            let dst = destination(for: name, ext: format.ext, suffix: pages.count > 1 ? "-\(i + 1)" : "")
+            try writeImage(cg, to: dst, type: type, properties: dpiProps)
             output.append(dst)
         }
-        if output.isEmpty { throw ConvertError(L("This PDF is empty", "File PDF trống")) }
         return output
     }
 
@@ -707,14 +717,8 @@ enum Converter {
         return ctx.makeImage()
     }
 
-    /// Nhiều ảnh -> một ảnh dài, xếp từ trên xuống theo thứ tự đang cầm, cùng chiều rộng.
-    private static func stackImages(_ files: [URL]) throws -> URL {
-        let images = try files.map { file -> CGImage in
-            guard let img = orientedImage(file, maxPixel: nil) else {
-                throw ConvertError(L("Couldn't read the image \(file.lastPathComponent)", "Không đọc được ảnh \(file.lastPathComponent)"))
-            }
-            return img
-        }
+    /// Ghép danh sách ảnh theo chiều dọc, cùng chiều rộng, từ trên xuống dưới.
+    private static func stackCGImages(_ images: [CGImage]) throws -> CGImage {
         // ponytail: giới hạn kích thước cố định để không ngốn RAM; muốn ảnh lớn hơn thì cho chọn trong Settings
         var width = min(images.map(\.width).max() ?? 0, 1600)
         func height(_ w: Int) -> Int { images.reduce(0) { $0 + Int((Double($1.height) * Double(w) / Double($1.width)).rounded()) } }
@@ -735,10 +739,26 @@ enum Converter {
             ctx.draw(img, in: CGRect(x: 0, y: top, width: width, height: h))
         }
         guard let result = ctx.makeImage() else { throw ConvertError(L("Couldn't save the image", "Không lưu được ảnh")) }
+        return result
+    }
 
-        let allPNG = files.allSatisfy { normalizedExt($0) == "png" }
-        let dst = destination(for: files[0], ext: allPNG ? "png" : "jpg", suffix: L(" (stacked)", " (ghép)"))
-        try writeImage(result, to: dst, type: allPNG ? .png : .jpeg)
+    /// Nhiều ảnh -> một ảnh dài, xếp từ trên xuống theo thứ tự đang cầm, cùng chiều rộng, giữ đúng định dạng gốc nếu lưu được.
+    private static func stackImages(_ files: [URL]) throws -> URL {
+        let images = try files.map { file -> CGImage in
+            guard let img = orientedImage(file, maxPixel: nil) else {
+                throw ConvertError(L("Couldn't read the image \(file.lastPathComponent)", "Không đọc được ảnh \(file.lastPathComponent)"))
+            }
+            return img
+        }
+        let result = try stackCGImages(images)
+        let firstExt = normalizedExt(files[0])
+        let outExt = canEditInPlace(files[0]) ? firstExt : "jpg"
+        let dst = destination(for: files[0], ext: outExt, suffix: L(" (stacked)", " (ghép)"))
+        if outExt == "webp" {
+            try writeWebP(result, to: dst)
+        } else {
+            try writeImage(result, to: dst, type: UTType(filenameExtension: outExt) ?? .jpeg)
+        }
         return dst
     }
 

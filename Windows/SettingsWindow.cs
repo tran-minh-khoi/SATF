@@ -99,6 +99,7 @@ public class SettingsWindow : Window
             Row(L("Compress", "Nén ảnh"), Combo(levels.Select(AppSettings.LevelLabel).ToArray(), (int)_s.CompressLevel, i => _s.CompressLevel = levels[i])),
             Row(L("Shrink to fit", "Ép dung lượng"), Combo(sizes.Select(k => L("Under ", "Dưới ") + AppSettings.SizeLabel(k)).ToArray(), Math.Max(0, Array.IndexOf(sizes, _s.TargetSizeKB)), i => _s.TargetSizeKB = sizes[i])),
             Row(L("Resize to", "Thu nhỏ còn"), Combo(edges.Select(e => L($"{e}px long side", $"cạnh dài {e}px")).ToArray(), Math.Max(0, Array.IndexOf(edges, _s.ResizeEdge)), i => _s.ResizeEdge = edges[i])),
+            Check(L("Merge multi-page PDF into one image", "Gộp PDF nhiều trang thành 1 ảnh"), _s.MergePdfToImage, v => _s.MergePdfToImage = v),
             Note(L("Edited images are saved as new files. The originals are never changed.", "Ảnh sau khi sửa được lưu thành file mới, ảnh gốc giữ nguyên."))));
 
         // Tệp nén: chọn app giải nén / nén (hoặc mặc định)

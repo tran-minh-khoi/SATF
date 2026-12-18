@@ -77,12 +77,23 @@ if let r = run(.shrink, png).first { print("shrink png:", r.lastPathComponent, i
 if let r = run(.stripMetadata, photo).first { let i = info(r); print("strip:", i); check(i.contains("orient=6 gps=false model=false"), "strip keeps orientation, removes GPS+camera") }
 if let r = run(.rotate, png).first { print("rotate png:", info(r)); check(r.pathExtension == "png", "png stays png") }
 
-// Ghép dọc
-do { let r = try Converter.process([photo, png], .longImage).first!; print("stack:", r.lastPathComponent, info(r)) } catch { check(false, "stack \(error)") }
+// Ghép dọc: giữ đúng định dạng gốc
+do { let r = try Converter.process([photo, png], .longImage).first!; print("stack:", r.lastPathComponent, info(r)); check(r.pathExtension == "jpg", "stack mixed keeps first ext jpg") } catch { check(false, "stack \(error)") }
+do { let r = try Converter.process([png, png], .longImage).first!; check(r.pathExtension == "png", "stack pngs stays png") } catch { check(false, "stack png \(error)") }
+if let bmp = run(.bmp, png).first {
+    do { let r = try Converter.process([bmp, bmp], .longImage).first!; check(r.pathExtension == "bmp", "stack bmps stays bmp") } catch { check(false, "stack bmp \(error)") }
+}
 
-// PDF: tạo PDF 3 trang, xoay
+// PDF: tạo PDF 3 trang, xoay, và đổi sang PNG (gộp 1 ảnh vs tách từng trang)
 let pdfURL = dir.appendingPathComponent("doc.pdf")
 let doc = PDFDocument(); for i in 0..<3 { doc.insert(PDFPage(image: NSImage(contentsOf: png)!)!, at: i) }; doc.write(to: pdfURL)
 check(Converter.targets(for: pdfURL).filter(\.isEdit) == [.splitPDF, .rotate], "pdf edits")
 if let r = run(.rotate, pdfURL).first { let d = PDFDocument(url: r)!; check(d.pageCount == 3 && d.page(at: 0)!.rotation == 90, "pdf rotated 90, 3 pages") }
+Settings.shared.mergePdfToImage = true
+let mergedPngs = run(.png, pdfURL)
+check(mergedPngs.count == 1 && mergedPngs[0].pathExtension == "png", "pdf -> png merges 3 pages into 1 png")
+Settings.shared.mergePdfToImage = false
+let splitPngs = run(.png, pdfURL)
+check(splitPngs.count == 3, "pdf -> png with mergePdfToImage=false outputs 3 pngs")
+Settings.shared.mergePdfToImage = true
 print(failures == 0 ? "ALL PASS" : "\(failures) FAILED"); exit(failures == 0 ? 0 : 1)
