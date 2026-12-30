@@ -27,7 +27,6 @@ jobs:
   test:
     needs: icons
     runs-on: windows-latest
-    timeout-minutes: 15   # app lỗi nặng thì hiện hộp thoại và đứng chờ
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -38,6 +37,7 @@ jobs:
           name: icons
           path: Windows
       - run: dotnet run --project tests/WindowsEditTests -c Release
+        timeout-minutes: 6   # app lỗi nặng thì hiện hộp thoại và đứng chờ
       - name: App log
         if: failure()
         run: Get-Content "$env:LOCALAPPDATA/SATF/logs/satf.log" -ErrorAction Continue

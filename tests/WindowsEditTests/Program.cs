@@ -105,8 +105,21 @@ void AppSmoke(params string[] files)
 {
     long LogSize() => File.Exists(Crash.LogFile) ? new FileInfo(Crash.LogFile).Length : 0;
     long logBefore = LogSize();
-    var app = new App();   // OnStartup chạy ở lần Pump đầu tiên
+    var app = new App();
     app.InitializeComponent();
+    app.Startup += (s, e) => app.Dispatcher.BeginInvoke(() =>
+    {
+        try { Use(app, files); }
+        catch (Exception ex) { Check(false, "app: " + ex); }
+        app.Shutdown();   // như nút Quit SATF
+    });
+    Check(app.Run() == 0, "app quits");
+    Check(LogSize() == logBefore, "app logged no errors");
+    if (LogSize() != logBefore) Console.WriteLine(File.ReadAllText(Crash.LogFile));
+}
+
+void Use(App app, string[] files)
+{
 
     void Pump(double seconds, Func<bool>? until = null)
     {
@@ -173,12 +186,4 @@ void AppSmoke(params string[] files)
         if (w.IsVisible) w.Close();
     }
     Pump(1);
-    // Thoát như nút Quit SATF
-    bool exited = false;
-    app.Exit += (s, e) => exited = true;
-    app.Shutdown();
-    if (!app.Dispatcher.HasShutdownStarted) System.Windows.Threading.Dispatcher.Run();
-    Check(exited, "app quits");
-    Check(LogSize() == logBefore, "app logged no errors");
-    if (LogSize() != logBefore) Console.WriteLine(File.ReadAllText(Crash.LogFile));
 }
