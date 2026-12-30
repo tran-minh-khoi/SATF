@@ -1,0 +1,104 @@
+<Window x:Class="SATF.EditPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="324" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+    <!-- Cùng kiểu kính tối với khay -->
+    <Window.Resources>
+        <!-- Nút viên thuốc; Tag = màu nền -->
+        <Style x:Key="Pill" TargetType="Button">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#EDEDF2"/>
+            <Setter Property="Tag" Value="#1CFFFFFF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="20"/>
+                            <Border x:Name="Hover" Background="#22FFFFFF" CornerRadius="20" Opacity="0"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="1"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Phần đường ray hai bên nút kéo: bấm vào thì nhảy tới; bên trái tô màu -->
+        <Style x:Key="TrackSide" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="7" CornerRadius="3.5" Margin="0,0,-4,0" VerticalAlignment="Center" Background="{TemplateBinding Background}"/></Grid></ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Thanh trượt có màu -->
+        <Style x:Key="ColorSlider" TargetType="Slider">
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Height="22" Background="Transparent">
+                            <Border Height="7" CornerRadius="3.5" VerticalAlignment="Center" Background="#22FFFFFF"/>
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource TrackSide}" Background="#388FFF" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource TrackSide}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="18" Height="18" Cursor="Hand">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse Fill="White"><Ellipse.Effect><DropShadowEffect BlurRadius="5" ShadowDepth="1" Opacity="0.4"/></Ellipse.Effect></Ellipse>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="14">
+        <Border CornerRadius="22" BorderThickness="1.1" Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassRim}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.45" Color="#000000"/>
+            </Border.Effect>
+            <StackPanel Margin="12">
+                <!-- Thanh tiêu đề: kéo để di chuyển -->
+                <DockPanel x:Name="TitleBar" Background="Transparent" Margin="0,0,0,10">
+                    <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" IsCancel="True"/>
+                    <TextBlock x:Name="TitleIcon" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="#388FFF" VerticalAlignment="Center" Margin="2,0,8,0"/>
+                    <TextBlock x:Name="TitleText" FontSize="13" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                    <Border Background="#22FFFFFF" CornerRadius="8" Padding="6,0,6,1" Margin="7,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                        <TextBlock x:Name="CountText" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                    </Border>
+                </DockPanel>
+                <Grid x:Name="Body" Height="236">
+                    <Border x:Name="DropZone" Background="#08FFFFFF" CornerRadius="12"/>
+                    <Rectangle x:Name="DropBorder" RadiusX="12" RadiusY="12" Stroke="#55FFFFFF" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False"/>
+                    <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Margin="5" Focusable="False"/>
+                    <TextBlock x:Name="EmptyText" FontSize="12" FontWeight="Medium" Foreground="#9A9AA6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
+                </Grid>
+                <ContentControl x:Name="Controls" Margin="0,10,0,0" Focusable="False"/>
+                <TextBlock x:Name="HintText" FontSize="11" Foreground="#9A9AA6" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </Border>
+        <!-- Nút tách khỏi khung, như khay -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+        <StackPanel x:Name="TurnButtons" Orientation="Horizontal"/>
+        <Button x:Name="SaveButton" Style="{StaticResource Pill}" Tag="#388FFF" Foreground="White" Height="40" FontSize="13" Padding="20,0" Margin="7,0" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

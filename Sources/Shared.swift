@@ -18,6 +18,18 @@ final class FloatingPanel: NSPanel {
         acceptsMouseMovedEvents = true
     }
     override var canBecomeKey: Bool { true }
+
+    /// Đặt cạnh con trỏ, không tràn khỏi màn hình
+    func place(near anchor: NSPoint) {
+        let size = frame.size
+        var origin = NSPoint(x: anchor.x + 60, y: anchor.y - size.height / 2)
+        if let vf = NSScreen.containing(anchor)?.visibleFrame {
+            if origin.x + size.width > vf.maxX { origin.x = anchor.x - 60 - size.width }
+            origin.x = min(max(origin.x, vf.minX + 8), vf.maxX - size.width - 8)
+            origin.y = min(max(origin.y, vf.minY + 8), vf.maxY - size.height - 8)
+        }
+        setFrameOrigin(origin)
+    }
 }
 
 enum PanelStatus: Equatable {

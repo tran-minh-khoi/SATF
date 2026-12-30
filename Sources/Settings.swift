@@ -125,10 +125,6 @@ final class Settings: ObservableObject {
     @Published var targetSizeKB: Int {
         didSet { defaults.set(targetSizeKB, forKey: "targetSizeKB") }
     }
-    /// Cạnh dài tối đa của nút "Thu nhỏ", tính bằng pixel
-    @Published var resizeEdge: Int {
-        didSet { defaults.set(resizeEdge, forKey: "resizeEdge") }
-    }
     /// Gộp PDF nhiều trang thành một ảnh dài khi chuyển sang PNG/JPG
     @Published var mergePdfToImage: Bool {
         didSet { defaults.set(mergePdfToImage, forKey: "mergePdfToImage") }
@@ -138,7 +134,6 @@ final class Settings: ObservableObject {
         didSet { defaults.set(autoUpdateCheck, forKey: "autoUpdateCheck") }
     }
     static let targetSizeChoices = [200, 500, 1000, 2000, 5000]
-    static let resizeEdgeChoices = [1080, 1280, 1920, 2560, 3840]
 
     /// Thông báo khi phím tắt không đăng ký được (trùng app khác)
     @Published var hotKeyError: String?
@@ -165,7 +160,6 @@ final class Settings: ObservableObject {
         hotKeyEnabled = defaults.object(forKey: "hotKeyEnabled") as? Bool ?? true
         compressLevel = CompressLevel(rawValue: defaults.string(forKey: "compressLevel") ?? "") ?? .balanced
         targetSizeKB = defaults.object(forKey: "targetSizeKB") as? Int ?? 1000
-        resizeEdge = defaults.object(forKey: "resizeEdge") as? Int ?? 1920
         mergePdfToImage = defaults.object(forKey: "mergePdfToImage") as? Bool ?? true
         autoUpdateCheck = defaults.object(forKey: "autoUpdateCheck") as? Bool ?? true
 

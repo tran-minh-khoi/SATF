@@ -12,6 +12,8 @@
     <SelfContained>true</SelfContained>
   </PropertyGroup>
   <ItemGroup>
+    <!-- ToastWindow lấy icon từ file chạy chính, ở đây là chương trình test -->
+    <Resource Include="../../Windows/AppIcon.png" Link="AppIcon.png" />
     <ProjectReference Include="../../Windows/SATF.Windows.csproj" />
   </ItemGroup>
 </Project>

@@ -589,7 +589,17 @@ public class RadialMenuWindow : Window
         if (files.Select(f => Converter.RequiredAddOn(f, format)).FirstOrDefault(a => a != null) is AddOn needed)
         {
             Close();
-            AddOnsWindow.Open(AddOnsWindow.Reason.Needed, needed, () => Conversion.Run(files, format, slowAfter: 0));
+            AddOnsWindow.Open(AddOnsWindow.Reason.Needed, needed, () =>
+            {
+                if (Converter.NeedsPreview(format)) EditPreviewWindow.Open(files, format);
+                else Conversion.Run(files, format, slowAfter: 0);
+            });
+            return;
+        }
+        if (Converter.NeedsPreview(format))
+        {
+            Close();
+            EditPreviewWindow.Open(files, format);
             return;
         }
 
@@ -607,25 +617,26 @@ public class RadialMenuWindow : Window
 /// Chuyển file trên thread STA riêng (Office cần STA) và báo kết quả ở góc màn hình.
 public static class Conversion
 {
+    /// `slowAfter` = null: không hiện (cửa sổ gọi tự báo đang làm).
     /// Lâu hơn `slowAfter` giây thì hiện "Đang chuyển…" để người dùng làm việc khác.
-    public static void Run(List<string> files, string format, double slowAfter, Action? onSlow = null, Action<bool>? onFinish = null, string? tool = null)
+    public static void Run(List<string> files, string format, double? slowAfter, Action? onSlow = null, Action<bool>? onFinish = null, string? tool = null, IReadOnlyDictionary<string, int>? amounts = null)
     {
         var dispatcher = System.Windows.Application.Current.Dispatcher;
         string what = files.Count == 1 ? System.IO.Path.GetFileName(files[0]) : L($"{files.Count} files", $"{files.Count} file");
-        var slow = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Max(slowAfter, 0.01)) };
+        var slow = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Max(slowAfter ?? 0, 0.01)) };
         slow.Tick += (s, e) =>
         {
             slow.Stop();
             onSlow?.Invoke();
             ToastWindow.Show(Converter.ProgressTitle(format), what, ToastWindow.Style.Working, seconds: null);
         };
-        slow.Start();
+        if (slowAfter != null) slow.Start();
 
         var thread = new System.Threading.Thread(() =>
         {
             var created = new List<string>();
             Exception? error = null;
-            try { created.AddRange(Converter.ConvertAll(files, format, tool)); }
+            try { created.AddRange(Converter.ConvertAll(files, format, tool, amounts)); }
             catch (Exception ex) { error = ex; Crash.Log(ex); }
 
             dispatcher.BeginInvoke(() =>

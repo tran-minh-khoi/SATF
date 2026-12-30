@@ -41,14 +41,22 @@ public static class Converter
     /// Một PDF -> mỗi trang một PDF
     public const string SplitPdf = "SPLIT_PDF";
     // Nhóm "Edit" (giống bản Mac): kết quả luôn là file mới bên cạnh file gốc
-    public const string Rotate = "ROTATE";          // xoay 90° theo chiều kim đồng hồ (ảnh, PDF)
-    public const string Resize = "RESIZE";          // thu nhỏ ảnh theo cạnh dài trong Cài đặt
+    public const string Rotate = "ROTATE";          // xoay 90°, 180°, 270° theo chiều kim đồng hồ (ảnh, PDF)
+    public const string Resize = "RESIZE";          // thu nhỏ ảnh theo %
     public const string Compress = "COMPRESS";      // nén ảnh JPG/WebP theo mức trong Cài đặt
     public const string Shrink = "SHRINK";          // ép ảnh xuống dưới dung lượng trong Cài đặt
     public const string Clean = "CLEAN";            // xoá EXIF, vị trí GPS
     public const string Stack = "STACK";            // nhiều ảnh -> một ảnh dài
 
     public static bool IsEdit(string fmt) => fmt is MergePdf or SplitPdf or Rotate or Resize or Compress or Shrink or Clean or Stack;
+
+    /// Mở cửa sổ xem trước để chọn thứ tự, chiều xoay hoặc % rồi mới chạy
+    public static bool NeedsPreview(string fmt) => Combines(fmt) || fmt is Rotate or Resize;
+    /// Thao tác gộp nhiều file thành một
+    public static bool Combines(string fmt) => fmt is MergePdf or Stack;
+    /// File này gộp vào PDF / ghép dọc được không
+    public static bool CanCombine(string path, string fmt) => fmt == Stack ? IsImage(path)
+        : KindOf(path) is Kind.Image or Kind.Pdf or Kind.Word or Kind.Excel or Kind.PowerPoint or Kind.Text;
 
     /// Tên hiện trên menu
     public static string Label(string fmt) => fmt switch
@@ -72,8 +80,8 @@ public static class Converter
         MergePdf => L($"Merge {count} files into one PDF", $"Gộp {count} file thành một PDF"),
         SplitPdf => L("One PDF per page", "Tách mỗi trang thành một PDF"),
         "ZIP" when count > 1 => L($"Compress {count} files into one ZIP", $"Nén {count} file thành một ZIP"),
-        Rotate => L("Rotate 90° · saves a copy", "Xoay 90° · lưu thành bản mới"),
-        Resize => L($"Resize to {AppSettings.Current.ResizeEdge}px on the long side", $"Thu nhỏ còn cạnh dài {AppSettings.Current.ResizeEdge}px"),
+        Rotate => L("Preview and turn left or right", "Xem trước, xoay trái hoặc phải"),
+        Resize => L("Pick how much smaller", "Chọn giảm bao nhiêu %"),
         Compress => L($"Make it smaller · {AppSettings.LevelLabel(AppSettings.Current.CompressLevel)}", $"Giảm dung lượng · {AppSettings.LevelLabel(AppSettings.Current.CompressLevel)}"),
         Shrink => L($"Make it under {AppSettings.SizeLabel(AppSettings.Current.TargetSizeKB)}", $"Ép xuống dưới {AppSettings.SizeLabel(AppSettings.Current.TargetSizeKB)}"),
         Clean => L("Remove location & camera info", "Xoá vị trí & thông tin máy chụp"),
@@ -84,6 +92,7 @@ public static class Converter
     /// Định dạng ảnh (đổi giữa các định dạng ảnh thì chỉ hiện tên, không cần icon)
     public static bool IsImageFormat(string fmt) => fmt is "JPG" or "PNG" or "WEBP" or "GIF" or "TIFF" or "BMP";
     public static bool IsImage(string path) => KindOf(path) == Kind.Image;
+    public static bool IsPdf(string path) => KindOf(path) == Kind.Pdf;
 
     /// Dòng thông báo khi đang làm lâu
     public static string ProgressTitle(string fmt) => fmt switch
@@ -148,9 +157,9 @@ public static class Converter
 
         // Gộp/ghép đứng đầu nhóm Edit vì đó là lý do hay cầm nhiều file nhất
         var result = new List<string>();
-        if (files.All(f => KindOf(f) is Kind.Image or Kind.Pdf or Kind.Word or Kind.Excel or Kind.PowerPoint or Kind.Text))
+        if (files.All(f => CanCombine(f, MergePdf)))
             result.Add(MergePdf);
-        if (files.All(f => KindOf(f) == Kind.Image)) result.Add(Stack);
+        if (files.All(f => CanCombine(f, Stack))) result.Add(Stack);
         result.AddRange(common);
         result.Add("ZIP");
         return result;
@@ -195,20 +204,21 @@ public static class Converter
 
     /// Chuyển cả nhóm file đang cầm. Gộp PDF và ZIP nhiều file cho ra một file; còn lại mỗi file ra file mới riêng.
     /// Phải gọi trên thread STA (WPF imaging + Office COM).
-    public static List<string> ConvertAll(IReadOnlyList<string> files, string fmt, string? tool = null)
+    /// `amounts`: riêng cho từng file: góc xoay theo chiều kim đồng hồ (bội của 90), hoặc % kích thước còn lại khi thu nhỏ.
+    public static List<string> ConvertAll(IReadOnlyList<string> files, string fmt, string? tool = null, IReadOnlyDictionary<string, int>? amounts = null)
     {
         fmt = fmt.ToUpperInvariant();
         if (fmt == MergePdf) return [MergeToPdf(files)];
         if (fmt == Stack) return [StackImages(files)];
         if (fmt == "ZIP" && files.Count > 1) return [ZipMany(files, tool ?? AppSettings.Current.Compressor)];
         var created = new List<string>();
-        foreach (var f in files) created.AddRange(ConvertFile(f, fmt, tool));
+        foreach (var f in files) created.AddRange(ConvertFile(f, fmt, tool, amounts?.GetValueOrDefault(f, 90) ?? 90, amounts?.GetValueOrDefault(f, 50) ?? 50));
         return created;
     }
 
     /// Phải gọi trên thread STA (WPF imaging + Office COM).
     /// `tool`: app giải nén / nén ("builtin" hoặc id trong Archivers); null = theo Cài đặt
-    public static List<string> ConvertFile(string src, string fmt, string? tool = null)
+    public static List<string> ConvertFile(string src, string fmt, string? tool = null, int degrees = 90, int percent = 50)
     {
         fmt = fmt.ToUpperInvariant();
         if (fmt == "ZIP") return [Zip(src, tool ?? AppSettings.Current.Compressor)];
@@ -216,8 +226,8 @@ public static class Converter
         if (fmt == MergePdf) return [MergeToPdf([src])];
         if (fmt == SplitPdf) return SplitPdfPages(src);
         if (fmt == Stack) return [StackImages([src])];
-        if (fmt == Rotate && KindOf(src) == Kind.Pdf) return [RotatePdf(src)];
-        if (fmt is Rotate or Resize or Compress or Shrink or Clean) return [EditImage(src, fmt)];
+        if (fmt == Rotate && KindOf(src) == Kind.Pdf) return [RotatePdf(src, degrees)];
+        if (fmt is Rotate or Resize or Compress or Shrink or Clean) return [EditImage(src, fmt, degrees, percent)];
 
         switch (KindOf(src))
         {
@@ -342,29 +352,36 @@ public static class Converter
         Write($"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
     }
 
-    /// Mỗi trang PDF thành một ảnh (dùng bộ đọc PDF có sẵn của Windows 10+).
-    private static List<string> PdfToImages(string pdfPath, string nameFrom, string fmt)
+    private static global::Windows.Data.Pdf.PdfDocument OpenPdfForRender(string pdfPath)
     {
         var file = global::Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(pdfPath)).AsTask().GetAwaiter().GetResult();
         var doc = global::Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(file).AsTask().GetAwaiter().GetResult();
         if (doc.IsPasswordProtected) throw new InvalidOperationException(L("This PDF is password-protected", "File PDF đang khoá mật khẩu"));
+        return doc;
+    }
 
-        var pages = new List<BitmapSource>();
-        for (uint i = 0; i < doc.PageCount; i++)
+    private static BitmapSource RenderPdfPage(global::Windows.Data.Pdf.PdfDocument doc, uint index)
+    {
+        using var page = doc.GetPage(index);
+        using var ras = new global::Windows.Storage.Streams.InMemoryRandomAccessStream();
+        var opts = new global::Windows.Data.Pdf.PdfPageRenderOptions
         {
-            using var page = doc.GetPage(i);
-            using var ras = new global::Windows.Storage.Streams.InMemoryRandomAccessStream();
-            var opts = new global::Windows.Data.Pdf.PdfPageRenderOptions
-            {
-                DestinationWidth = (uint)(page.Size.Width * 2),   // ~144 DPI
-                BackgroundColor = global::Windows.UI.Color.FromArgb(255, 255, 255, 255),
-            };
-            page.RenderToStreamAsync(ras, opts).AsTask().GetAwaiter().GetResult();
-            using var stream = ras.AsStreamForRead();
-            var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
-            frame.Freeze();
-            pages.Add(frame);
-        }
+            DestinationWidth = (uint)(page.Size.Width * 2),   // ~144 DPI
+            BackgroundColor = global::Windows.UI.Color.FromArgb(255, 255, 255, 255),
+        };
+        page.RenderToStreamAsync(ras, opts).AsTask().GetAwaiter().GetResult();
+        using var stream = ras.AsStreamForRead();
+        var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+        frame.Freeze();
+        return frame;
+    }
+
+    /// Mỗi trang PDF thành một ảnh (dùng bộ đọc PDF có sẵn của Windows 10+).
+    private static List<string> PdfToImages(string pdfPath, string nameFrom, string fmt)
+    {
+        var doc = OpenPdfForRender(pdfPath);
+        var pages = new List<BitmapSource>();
+        for (uint i = 0; i < doc.PageCount; i++) pages.Add(RenderPdfPage(doc, i));
         if (pages.Count == 0) throw new InvalidOperationException(L("This PDF is empty", "File PDF trống"));
 
         if (pages.Count > 1 && AppSettings.Current.MergePdfToImage)
@@ -440,7 +457,33 @@ public static class Converter
         return EncodeBytes(img, enc);
     }
 
-    private static string EditImage(string src, string op)
+    private static BitmapSource Resized(string src, int percent)
+    {
+        var img = DecodeOriented(src);
+        var size = ResizedSize(new Size(img.PixelWidth, img.PixelHeight), percent);
+        return new TransformedBitmap(img, new ScaleTransform(size.Width / img.PixelWidth, size.Height / img.PixelHeight));
+    }
+
+    private static Size ResizedSize(Size size, int percent) =>
+        new(Math.Max(1, Math.Round(size.Width * percent / 100)), Math.Max(1, Math.Round(size.Height * percent / 100)));
+
+    /// Dung lượng ảnh sau khi thu nhỏ, đo bằng cách nén thử đúng như lúc lưu
+    public static long ResizedBytes(string src, int percent) => EncodeImage(Resized(src, percent), ExtOf(src), 90).Length;
+
+    /// Hình thu nhỏ để xem trước: ảnh, hoặc trang đầu của PDF. Loại khác trả về null (hiện icon file).
+    public static BitmapSource? Thumbnail(string src, int maxPixel)
+    {
+        BitmapSource img;
+        if (IsImage(src)) img = DecodeOriented(src);
+        else if (IsPdf(src)) img = RenderPdfPage(OpenPdfForRender(src), 0);
+        else return null;
+        double k = Math.Min(1, (double)maxPixel / Math.Max(img.PixelWidth, img.PixelHeight));
+        var small = new WriteableBitmap(new TransformedBitmap(img, new ScaleTransform(k, k)));   // chép ra để không giữ ảnh gốc trong RAM
+        small.Freeze();
+        return small;
+    }
+
+    private static string EditImage(string src, string op, int degrees, int percent)
     {
         var ext = ExtOf(src);
         if (!EditableExts.Contains(ext)) throw new NotSupportedException(L("This image type can't be edited", "Loại ảnh này chưa sửa được"));
@@ -454,18 +497,11 @@ public static class Converter
         switch (op)
         {
             case Rotate:
-                var turned = new TransformedBitmap(DecodeOriented(src), new RotateTransform(90));
+                var turned = new TransformedBitmap(DecodeOriented(src), new RotateTransform(degrees));
                 return Save(turned, L(" (rotated)", " (xoay)"));
 
             case Resize:
-            {
-                int edge = AppSettings.Current.ResizeEdge;
-                var img = DecodeOriented(src);
-                int longSide = Math.Max(img.PixelWidth, img.PixelHeight);
-                if (longSide <= edge) throw new InvalidOperationException(L($"This image is already {edge}px or smaller", $"Ảnh này đã nhỏ hơn {edge}px"));
-                double k = (double)edge / longSide;
-                return Save(new TransformedBitmap(img, new ScaleTransform(k, k)), $" ({edge}px)");
-            }
+                return Save(Resized(src, percent), $" ({percent}%)");
 
             case Compress:
             {
@@ -569,8 +605,8 @@ public static class Converter
         return dst;
     }
 
-    /// Xoay mọi trang 90° theo chiều kim đồng hồ
-    private static string RotatePdf(string src)
+    /// Xoay mọi trang theo chiều kim đồng hồ
+    private static string RotatePdf(string src, int degrees)
     {
         PdfDocument doc;
         try { doc = PdfReader.Open(src, PdfDocumentOpenMode.Modify); }
@@ -581,7 +617,7 @@ public static class Converter
         }
         using (doc)
         {
-            foreach (var page in doc.Pages) page.Rotate = (page.Rotate + 90) % 360;
+            foreach (var page in doc.Pages) page.Rotate = (page.Rotate + degrees) % 360;
             var dst = Destination(src, "PDF", L(" (rotated)", " (xoay)"));
             doc.Save(dst);
             return dst;
@@ -605,7 +641,7 @@ public static class Converter
                 switch (KindOf(src))
                 {
                     case Kind.Pdf: pdf = src; break;
-                    case Kind.Image: ImageToPdf(Decode(src), pdf); break;
+                    case Kind.Image: ImageToPdf(DecodeOriented(src), pdf); break;
                     case Kind.Word or Kind.Excel or Kind.PowerPoint or Kind.Text: Office(src, pdf, "PDF"); break;
                     default: throw new NotSupportedException(L($"{Path.GetFileName(src)} can't be added to a PDF", $"Không gộp được {Path.GetFileName(src)} vào PDF"));
                 }

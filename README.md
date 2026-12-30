@@ -55,9 +55,9 @@ No uploads, no accounts, no ads. Everything happens on your computer.
 ## Features
 
 - 🎯 **Radial menu right at your cursor:** Convert and Edit on the right, Copy and Shelf on the left.
-- ✏️ **Quick image edits:** rotate, resize, compress, squeeze under 1 MB, remove location & camera info, or stack several images into one tall image. Rotate PDFs too.
+- ✏️ **Quick image edits:** rotate (left, right, 180°) and resize (by percent, with a slider), both with a preview, compress, squeeze under 1 MB, remove location & camera info, or stack several images into one tall image. Rotate PDFs too.
 - 🔄 **Convert images, PDFs, documents, video and audio:** the most-used formats come first, the rest are one hover away.
-- 📚 **Several files at once:** merge them into **one PDF** (PDFs, Word, Excel, PowerPoint, images, text, in the order you picked them), or compress them into **one ZIP**. A multi-page PDF can also be **split** into one PDF per page.
+- 📚 **Several files at once:** merge them into **one PDF** (PDFs, Word, Excel, PowerPoint, images, text; see them all and drag them into order first), or compress them into **one ZIP**. A multi-page PDF can also be **split** into one PDF per page.
 - 📦 **Extract archives:** zip, rar, 7z, tar, gz, bz2, xz. Works with The Unarchiver, Keka, 7-Zip, WinRAR and others if you prefer them.
 - 🗂️ **Shelf:** a floating tray to collect files from different places. Select several (Ctrl/⌘-click, Ctrl+A/⌘A) and drag them out together, copy them, or share them.
 - 🪶 **Lightweight by default:** heavy add-ons (LibreOffice, FFmpeg) download only when you need them, and you can remove them anytime.
@@ -193,7 +193,7 @@ Have another archive app? SATF supports **The Unarchiver, Keka, BetterZip, WinZi
 
 - **Language:** English or Tiếng Việt.
 - **Shake:** turn it on or off, choose a key to hold (none, Shift, Option/Alt, Control, Command) and how firm the shake should be (a 1–10 slider).
-- **Images:** compress level, the "under … MB" target (200 KB–5 MB) and the resize size (1080–3840px).
+- **Images:** compress level and the "under … MB" target (200 KB–5 MB).
 - **Keyboard shortcut:** click and press a new combination.
 - **Archives:** which app extracts and which app makes ZIPs.
 - **Add-ons:** see, download or remove them.

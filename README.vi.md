@@ -47,9 +47,9 @@ Không tải lên mạng, không cần tài khoản, không quảng cáo. Mọi 
 ## Tính năng
 
 - 🎯 **Menu tròn ngay con trỏ:** bên phải là Chuyển đổi và Chỉnh sửa, bên trái là Copy và Khay.
-- ✏️ **Sửa ảnh nhanh:** xoay, thu nhỏ, nén, ép xuống dưới 1 MB, xoá vị trí & thông tin máy chụp, ghép nhiều ảnh thành một ảnh dài. PDF cũng xoay được.
+- ✏️ **Sửa ảnh nhanh:** xoay (trái, phải, 180°) và thu nhỏ (kéo thanh trượt chọn %), đều xem trước được, nén, ép xuống dưới 1 MB, xoá vị trí & thông tin máy chụp, ghép nhiều ảnh thành một ảnh dài. PDF cũng xoay được.
 - 🔄 **Đổi ảnh, PDF, tài liệu, video, nhạc:** định dạng hay dùng đứng trước, còn lại rê vào *Thêm* là thấy.
-- 📚 **Nhiều file cùng lúc:** gộp thành **một PDF** (PDF, Word, Excel, PowerPoint, ảnh, văn bản, theo thứ tự bạn chọn file), hoặc nén chung vào **một file ZIP**. PDF nhiều trang cũng **tách** được thành mỗi trang một PDF.
+- 📚 **Nhiều file cùng lúc:** gộp thành **một PDF** (PDF, Word, Excel, PowerPoint, ảnh, văn bản; xem tất cả và kéo để sắp xếp trước khi gộp), hoặc nén chung vào **một file ZIP**. PDF nhiều trang cũng **tách** được thành mỗi trang một PDF.
 - 📦 **Giải nén** zip, rar, 7z, tar, gz, bz2, xz. Dùng được cả The Unarchiver, Keka, 7-Zip, WinRAR… nếu bạn thích.
 - 🗂️ **Khay:** gom file từ nhiều nơi, chọn nhiều file (Ctrl/⌘-bấm, Ctrl+A/⌘A) rồi kéo ra dùng một lần.
 - 🪶 **Nhẹ:** gói nặng (LibreOffice, FFmpeg) chỉ tải khi cần, xoá được bất cứ lúc nào.

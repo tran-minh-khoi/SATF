@@ -63,12 +63,26 @@ for name in ["a.jpg", "a.png", "a.heic", "a.webp", "a.pdf", "a.docx", "a.txt", "
 }
 check(Converter.targets(for: [photo, png]).filter { !$0.isEdit }.first == .zip, "multi: zip first in Convert")
 
-func run(_ f: Format, _ src: URL) -> [URL] { do { return try Converter.convert(src, to: f) } catch { check(false, "\(f) threw: \(error.localizedDescription)"); return [] } }
+func run(_ f: Format, _ src: URL, degrees: Int = 90, percent: Int = 50) -> [URL] { do { return try Converter.convert(src, to: f, degrees: degrees, percent: percent) } catch { check(false, "\(f) threw: \(error.localizedDescription)"); return [] } }
 
 // Xoay: ảnh gốc hiển thị 2000x3000 (orient 6) -> xoay -> 3000x2000, orient 1
 if let r = run(.rotate, photo).first { let i = info(r); print("rotate:", i); check(i.hasPrefix("3000x2000 orient=1"), "rotate bakes orientation and turns") }
-Settings.shared.resizeEdge = 1920
-if let r = run(.resize, photo).first { let i = info(r); print("resize:", i); check(i.hasPrefix("1280x1920"), "resize long side 1920 keeping portrait") }
+if let r = run(.rotate, photo, degrees: 180).first { check(info(r).hasPrefix("2000x3000 orient=1"), "rotate 180 keeps portrait") }
+if let r = run(.resize, photo, percent: 40).first {
+    let i = info(r); print("resize:", i)
+    check(i.hasPrefix("800x1200"), "resize to 40% keeping portrait")
+    check(Converter.pixelSize(photo) == CGSize(width: 2000, height: 3000), "preview shows portrait size")
+    check(Converter.resizedBytes(photo, percent: 40) == Converter.fileSize(r), "previewed file size equals the saved file")
+}
+// Chiều xoay: góc trên-trái đỏ, xoay trái (270°) thì xuống góc dưới-trái
+let corner = dir.appendingPathComponent("corner.png")
+let cctx = CGContext(data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+cctx.setFillColor(CGColor(gray: 1, alpha: 1)); cctx.fill(CGRect(x: 0, y: 0, width: 40, height: 20))
+cctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1)); cctx.fill(CGRect(x: 0, y: 10, width: 10, height: 10))
+try! NSBitmapImageRep(cgImage: cctx.makeImage()!).representation(using: .png, properties: [:])!.write(to: corner)
+if let r = run(.rotate, corner, degrees: 270).first, let rep = NSBitmapImageRep(data: try! Data(contentsOf: r)) {
+    check(rep.pixelsWide == 20 && rep.pixelsHigh == 40 && rep.colorAt(x: 2, y: 37)!.greenComponent < 0.5 && rep.colorAt(x: 2, y: 2)!.greenComponent > 0.5, "rotate 270 turns left")
+}
 Settings.shared.compressLevel = .strong
 if let r = run(.compress, photo).first { print("compress:", info(r)); check(info(r).contains("gps=false"), "compress drops GPS") }
 Settings.shared.targetSizeKB = 200
@@ -89,6 +103,27 @@ let pdfURL = dir.appendingPathComponent("doc.pdf")
 let doc = PDFDocument(); for i in 0..<3 { doc.insert(PDFPage(image: NSImage(contentsOf: png)!)!, at: i) }; doc.write(to: pdfURL)
 check(Converter.targets(for: pdfURL).filter(\.isEdit) == [.splitPDF, .rotate], "pdf edits")
 if let r = run(.rotate, pdfURL).first { let d = PDFDocument(url: r)!; check(d.pageCount == 3 && d.page(at: 0)!.rotation == 90, "pdf rotated 90, 3 pages") }
+if let r = run(.rotate, pdfURL, degrees: 270).first { check(PDFDocument(url: r)!.page(at: 2)!.rotation == 270, "pdf rotated left") }
+// Gộp theo đúng thứ tự đã sắp trong cửa sổ xem trước
+let model = EditPreviewModel(files: [pdfURL, corner], format: .mergePDF)
+model.move(1, by: -1); model.move(0, by: -1)
+check(model.add(dir.appendingPathComponent("a.docx")) && model.files.count == 3 && !model.add(dir.appendingPathComponent("a.mp3")) && model.add(corner) && model.files.count == 3, "add to merge: right kinds, no duplicates")
+model.files.removeLast()
+let stackModel = EditPreviewModel(files: [photo], format: .longImage)
+check(stackModel.output.isEmpty && !stackModel.add(pdfURL) && stackModel.add(corner) && stackModel.output == [photo, corner], "stack takes images only, needs two")
+do { let r = try Converter.process(model.files, .mergePDF).first!; let d = PDFDocument(url: r)!; check(r.lastPathComponent.hasPrefix("corner") && d.pageCount == 4 && d.page(at: 0)!.bounds(for: .mediaBox).width < 50, "merge follows the new order") } catch { check(false, "merge \(error)") }
+// Xoay / thu nhỏ: mới mở thì chọn hết; chọn riêng thì chỉ file đó đổi, và chỉ file đã đổi mới được lưu
+let rot = EditPreviewModel(files: [photo, corner, pdfURL], format: .rotate)
+check(rot.selection.count == 3 && rot.output.isEmpty, "all selected, nothing to save yet")
+rot.rotate(by: -90); check(rot.files.allSatisfy { rot.degrees($0) == 270 }, "left once = 270 for all")
+rot.click(corner, modifiers: []); rot.rotate(by: 90)
+check(rot.output == [photo, pdfURL] && rot.degrees(corner) == 0, "one file turned back is not saved")
+rot.click(pdfURL, modifiers: .command); check(rot.selection == [corner, pdfURL], "⌘-click adds")
+rot.click(photo, modifiers: []); rot.rotate(by: 90); rot.rotate(by: 180)
+do { let r = try Converter.process(rot.output, .rotate, amounts: rot.amounts); check(r.count == 2 && info(r[0]).hasPrefix("2000x3000") && PDFDocument(url: r[1])!.page(at: 0)!.rotation == 270, "each file keeps its own angle") } catch { check(false, "rotate many \(error)") }
+let res = EditPreviewModel(files: [photo, corner], format: .resize)
+res.click(corner, modifiers: []); res.reduce = 50; res.click(photo, modifiers: [])
+check(res.reduce == 0 && res.output == [corner] && res.amounts == [corner: 50], "resize only the selected file")
 Settings.shared.mergePdfToImage = true
 let mergedPngs = run(.png, pdfURL)
 check(mergedPngs.count == 1 && mergedPngs[0].pathExtension == "png", "pdf -> png merges 3 pages into 1 png")

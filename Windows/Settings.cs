@@ -39,15 +39,12 @@ public class AppSettings
     public CompressLevel CompressLevel { get; set; } = CompressLevel.Balanced;
     /// Dung lượng tối đa của nút "< … MB", tính bằng KB
     public int TargetSizeKB { get; set; } = 1000;
-    /// Cạnh dài tối đa của nút "Thu nhỏ", tính bằng pixel
-    public int ResizeEdge { get; set; } = 1920;
     /// Gộp PDF nhiều trang thành một ảnh dài khi chuyển sang PNG/JPG
     public bool MergePdfToImage { get; set; } = true;
     /// Tự kiểm tra bản mới trên GitHub (mỗi ngày một lần)
     public bool AutoUpdateCheck { get; set; } = true;
 
     public static readonly int[] TargetSizeChoices = [200, 500, 1000, 2000, 5000];
-    public static readonly int[] ResizeEdgeChoices = [1080, 1280, 1920, 2560, 3840];
 
     /// 500 -> "500 KB", 1000 -> "1 MB"
     public static string SizeLabel(int kb) => kb >= 1000 ? $"{kb / 1000} MB" : $"{kb} KB";

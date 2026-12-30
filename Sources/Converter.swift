@@ -11,8 +11,8 @@ enum Format: String, CaseIterable, Identifiable {
     // Nhóm "Edit": chỉnh file, kết quả luôn là file mới bên cạnh file gốc
     case mergePDF   // nhiều file -> một PDF
     case splitPDF   // một PDF -> mỗi trang một PDF
-    case rotate     // xoay 90° theo chiều kim đồng hồ (ảnh, PDF)
-    case resize     // thu nhỏ ảnh, cạnh dài tối đa 1920px
+    case rotate     // xoay 90°, 180°, 270° theo chiều kim đồng hồ (ảnh, PDF)
+    case resize     // thu nhỏ ảnh theo %
     case compress   // nén ảnh JPG/HEIC/WebP/AVIF theo mức trong Settings
     case shrink     // ép ảnh xuống dưới dung lượng chọn trong Settings (mặc định 1 MB)
     case stripMetadata  // xoá EXIF, vị trí GPS
@@ -29,6 +29,9 @@ enum Format: String, CaseIterable, Identifiable {
 
     /// Thao tác gộp nhiều file thành một
     var combinesFiles: Bool { self == .mergePDF || self == .longImage }
+
+    /// Mở cửa sổ xem trước để chọn thứ tự, chiều xoay hoặc % rồi mới chạy
+    var needsPreview: Bool { combinesFiles || self == .rotate || self == .resize }
 
     var ext: String {
         switch self {
@@ -228,10 +231,15 @@ enum Converter {
             let t = Set(targets(for: url))
             common = common.filter { t.contains($0) }
         }
-        let canMerge = urls.allSatisfy { pdfKinds.contains(kind(of: $0)) }
-        let canStack = urls.allSatisfy { kind(of: $0) == .image }
+        let canMerge = urls.allSatisfy { canCombine($0, .mergePDF) }
+        let canStack = urls.allSatisfy { canCombine($0, .longImage) }
         // Gộp/ghép đứng đầu nhóm Edit vì đó là lý do hay cầm nhiều file nhất
         return (canMerge ? [.mergePDF] : []) + (canStack ? [.longImage] : []) + [.zip] + common
+    }
+
+    /// File này gộp vào PDF / ghép dọc được không
+    static func canCombine(_ url: URL, _ format: Format) -> Bool {
+        format == .longImage ? kind(of: url) == .image : pdfKinds.contains(kind(of: url))
     }
 
     /// Ảnh sửa được và lưu lại đúng định dạng gốc (GIF động, SVG, ICO thì không)
@@ -246,10 +254,11 @@ enum Converter {
 
     // MARK: - Chạy chuyển đổi
 
-    static func run(_ files: [URL], to format: Format, completion: @escaping (Result<[URL], Error>) -> Void) {
+    /// `amounts`: riêng cho từng file: góc xoay theo chiều kim đồng hồ (bội của 90), hoặc % kích thước còn lại khi thu nhỏ.
+    static func run(_ files: [URL], to format: Format, amounts: [URL: Int] = [:], completion: @escaping (Result<[URL], Error>) -> Void) {
         let work = {
             do {
-                let output = try process(files, format)
+                let output = try process(files, format, amounts: amounts)
                 DispatchQueue.main.async { completion(.success(output)) }
             } catch {
                 // Lỗi hệ thống thường khó hiểu -> đổi thành câu dễ hiểu
@@ -261,23 +270,23 @@ enum Converter {
     }
 
     /// Chạy đồng bộ (gọi từ luồng nền)
-    static func process(_ files: [URL], _ format: Format) throws -> [URL] {
+    static func process(_ files: [URL], _ format: Format, amounts: [URL: Int] = [:]) throws -> [URL] {
         switch format {
         case .mergePDF: return [try mergePDF(files)]
         case .longImage: return [try stackImages(files)]
         case .zip where files.count > 1: return [try zip(files)]   // nhiều file -> một file ZIP
-        default: return try files.flatMap { try convert($0, to: format) }
+        default: return try files.flatMap { try convert($0, to: format, degrees: amounts[$0] ?? 90, percent: amounts[$0] ?? 50) }
         }
     }
 
-    static func convert(_ src: URL, to format: Format) throws -> [URL] {
+    static func convert(_ src: URL, to format: Format, degrees: Int = 90, percent: Int = 50) throws -> [URL] {
         if format == .zip { return [try zip(src)] }
         if format == .extract { return [try extract(src)] }
         if format == .mergePDF { return [try mergePDF([src])] }
         if format == .splitPDF { return try splitPDF(src) }
         if format == .longImage { return [try stackImages([src])] }
-        if format == .rotate && kind(of: src) == .pdf { return [try rotatePDF(src)] }
-        if [.rotate, .resize, .compress, .shrink, .stripMetadata].contains(format) { return [try editImage(src, format)] }
+        if format == .rotate && kind(of: src) == .pdf { return [try rotatePDF(src, degrees: degrees)] }
+        if [.rotate, .resize, .compress, .shrink, .stripMetadata].contains(format) { return [try editImage(src, format, degrees: degrees, percent: percent)] }
         switch kind(of: src) {
         case .image:          return [try convertImage(src, to: format)]
         case .pdf:            return try convertPDF(src, to: format)
@@ -558,12 +567,12 @@ enum Converter {
         return output
     }
 
-    /// Xoay mọi trang 90° theo chiều kim đồng hồ
-    private static func rotatePDF(_ src: URL) throws -> URL {
+    /// Xoay mọi trang theo chiều kim đồng hồ
+    private static func rotatePDF(_ src: URL, degrees: Int) throws -> URL {
         guard let doc = PDFDocument(url: src) else { throw ConvertError(L("Couldn't open this PDF", "Không mở được file PDF này")) }
         if doc.isLocked { throw ConvertError(L("This PDF is password-protected", "File PDF đang khoá mật khẩu")) }
         for i in 0..<doc.pageCount {
-            if let page = doc.page(at: i) { page.rotation = (page.rotation + 90) % 360 }
+            if let page = doc.page(at: i) { page.rotation = (page.rotation + degrees) % 360 }
         }
         let dst = destination(for: src, ext: "pdf", suffix: L(" (rotated)", " (xoay)"))
         guard doc.write(to: dst) else { throw ConvertError(L("Couldn't save the PDF", "Không ghi được file PDF")) }
@@ -572,7 +581,7 @@ enum Converter {
 
     // MARK: - Sửa ảnh (lưu lại đúng định dạng gốc)
 
-    private static func editImage(_ src: URL, _ op: Format) throws -> URL {
+    private static func editImage(_ src: URL, _ op: Format, degrees: Int, percent: Int) throws -> URL {
         let ext = normalizedExt(src)
         guard canEditInPlace(src), let type = UTType(filenameExtension: ext) else {
             throw ConvertError(L("This image type can't be edited", "Loại ảnh này chưa sửa được"))
@@ -587,17 +596,16 @@ enum Converter {
 
         switch op {
         case .rotate:
-            guard let image = orientedImage(src, maxPixel: nil), let turned = rotateClockwise(image) else { throw unreadable }
-            return try save(turned, suffix: L(" (rotated)", " (xoay)"))
+            guard var image = orientedImage(src, maxPixel: nil) else { throw unreadable }
+            for _ in 0..<(degrees / 90) {
+                guard let turned = rotateClockwise(image) else { throw unreadable }
+                image = turned
+            }
+            return try save(image, suffix: L(" (rotated)", " (xoay)"))
 
         case .resize:
-            let edge = Settings.shared.resizeEdge
-            guard let size = pixelSize(src) else { throw unreadable }
-            guard Int(max(size.width, size.height)) > edge else {
-                throw ConvertError(L("This image is already \(edge)px or smaller", "Ảnh này đã nhỏ hơn \(edge)px"))
-            }
-            guard let image = orientedImage(src, maxPixel: edge) else { throw unreadable }
-            return try save(image, suffix: " (\(edge)px)")
+            guard let image = resized(src, percent: percent) else { throw unreadable }
+            return try save(image, suffix: " (\(percent)%)")
 
         case .compress:
             guard let image = orientedImage(src, maxPixel: nil) else { throw unreadable }
@@ -694,14 +702,33 @@ enum Converter {
         return ctx.makeImage()
     }
 
-    private static func pixelSize(_ src: URL) -> CGSize? {
+    private static func resized(_ src: URL, percent: Int) -> CGImage? {
+        guard let size = pixelSize(src) else { return nil }
+        let new = resizedSize(size, percent: percent)
+        return orientedImage(src, maxPixel: Int(max(new.width, new.height)))
+    }
+
+    static func resizedSize(_ size: CGSize, percent: Int) -> CGSize {
+        let k = CGFloat(percent) / 100
+        return CGSize(width: max(1, (size.width * k).rounded()), height: max(1, (size.height * k).rounded()))
+    }
+
+    /// Dung lượng ảnh sau khi thu nhỏ, đo bằng cách nén thử đúng như lúc lưu
+    static func resizedBytes(_ src: URL, percent: Int) -> Int? {
+        guard let image = resized(src, percent: percent) else { return nil }
+        return try? encode(image, ext: normalizedExt(src), quality: 0.9)?.count
+    }
+
+    /// Kích thước ảnh như khi xem (đã tính cờ xoay của ảnh chụp dọc)
+    static func pixelSize(_ src: URL) -> CGSize? {
         guard let s = CGImageSourceCreateWithURL(src as CFURL, nil),
               let p = CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any],
               let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
-        return CGSize(width: w, height: h)
+        let sideways = (p[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        return sideways ? CGSize(width: h, height: w) : CGSize(width: w, height: h)
     }
 
-    private static func fileSize(_ url: URL) -> Int {
+    static func fileSize(_ url: URL) -> Int {
         (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
     }
 

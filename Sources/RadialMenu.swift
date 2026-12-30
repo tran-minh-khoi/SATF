@@ -191,8 +191,8 @@ final class RadialModel: ObservableObject {
                 case .convert(.extract): return L("Extract here", "Giải nén tại đây")
                 case .convert(.mergePDF): return L("Merge \(files.count) files into one PDF", "Gộp \(files.count) file thành một PDF")
                 case .convert(.splitPDF): return L("One PDF per page", "Tách mỗi trang thành một PDF")
-                case .convert(.rotate): return L("Rotate 90° · saves a copy", "Xoay 90° · lưu thành bản mới")
-                case .convert(.resize): return L("Resize to \(Settings.shared.resizeEdge)px on the long side", "Thu nhỏ còn cạnh dài \(Settings.shared.resizeEdge)px")
+                case .convert(.rotate): return L("Preview and turn left or right", "Xem trước, xoay trái hoặc phải")
+                case .convert(.resize): return L("Pick how much smaller", "Chọn giảm bao nhiêu %")
                 case .convert(.compress): return L("Make it smaller · \(Settings.shared.compressLevel.label)", "Giảm dung lượng · \(Settings.shared.compressLevel.label)")
                 case .convert(.shrink): return L("Make it under \(sizeLabel(Settings.shared.targetSizeKB))", "Ép xuống dưới \(sizeLabel(Settings.shared.targetSizeKB))")
                 case .convert(.stripMetadata): return L("Remove location & camera info", "Xoá vị trí & thông tin máy chụp")
@@ -752,11 +752,17 @@ final class RadialMenuController {
             if ![Format.zip, .extract, .splitPDF].contains(format), OfficeAddOn.needed(for: files) {
                 close()
                 AddOnsWindowController.shared.show(.needed) {
-                    Self.convert(files, to: format, showProgressAfter: 0)
+                    if format.needsPreview { EditPreviewController.shared.show(files, format: format) }
+                    else { Self.convert(files, to: format, showProgressAfter: 0) }
                 }
                 return
             }
             #endif
+            if format.needsPreview {
+                close()
+                EditPreviewController.shared.show(files, format: format)
+                return
+            }
             model.clearHover()
             model.status = .working
             Self.convert(files, to: format, showProgressAfter: 1, onSlow: { [weak self] in
@@ -768,7 +774,7 @@ final class RadialMenuController {
     }
 
     /// Chuyển file và báo kết quả ở góc màn hình. Lâu hơn `showProgressAfter` giây thì hiện "Đang chuyển…".
-    static func convert(_ files: [URL], to format: Format, showProgressAfter delay: Double,
+    static func convert(_ files: [URL], to format: Format, amounts: [URL: Int] = [:], showProgressAfter delay: Double,
                         onSlow: @escaping () -> Void = {}, onFinish: @escaping (Bool) -> Void = { _ in }) {
         #if APPSTORE
         // Apple yêu cầu người dùng tự chọn nơi lưu (Guideline 2.4.5): lần đầu thì hỏi
@@ -784,7 +790,7 @@ final class RadialMenuController {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: slow)
 
-        Converter.run(files, to: format) { result in
+        Converter.run(files, to: format, amounts: amounts) { result in
             slow.cancel()
             switch result {
             case .success(let urls):

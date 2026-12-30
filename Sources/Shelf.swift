@@ -54,13 +54,18 @@ final class ShelfModel: ObservableObject {
         selection.contains(url) ? files.filter { selection.contains($0) } : [url]
     }
 
-    func load(_ providers: [NSItemProvider]) {
+    /// Đọc các file vừa thả vào, trả về từng file trên luồng chính
+    static func eachFile(in providers: [NSItemProvider], _ found: @escaping (URL) -> Void) {
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-            _ = provider.loadObject(ofClass: NSURL.self) { [weak self] object, _ in
+            _ = provider.loadObject(ofClass: NSURL.self) { object, _ in
                 guard let url = (object as? NSURL).map({ $0 as URL }), url.isFileURL else { return }
-                DispatchQueue.main.async { self?.add([url]) }
+                DispatchQueue.main.async { found(url) }
             }
         }
+    }
+
+    func load(_ providers: [NSItemProvider]) {
+        Self.eachFile(in: providers) { [weak self] in self?.add([$0]) }
     }
 
     func showFlash(_ text: String) {
@@ -98,15 +103,7 @@ final class ShelfController {
         }
 
         if !panel.isVisible {
-            let anchor = point ?? NSEvent.mouseLocation
-            let size = panel.frame.size
-            var origin = NSPoint(x: anchor.x + 60, y: anchor.y - size.height / 2)
-            if let vf = NSScreen.containing(anchor)?.visibleFrame {
-                if origin.x + size.width > vf.maxX { origin.x = anchor.x - 60 - size.width }
-                origin.x = min(max(origin.x, vf.minX + 8), vf.maxX - size.width - 8)
-                origin.y = min(max(origin.y, vf.minY + 8), vf.maxY - size.height - 8)
-            }
-            panel.setFrameOrigin(origin)
+            panel.place(near: point ?? NSEvent.mouseLocation)
         }
         // Nhận phím ngay (Esc để đóng) mà không kéo app khác ra khỏi màn hình: cửa sổ nổi không kích hoạt app
         panel.makeKeyAndOrderFront(nil)
@@ -198,14 +195,15 @@ struct ShelfView: View {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: 6)], spacing: 8) {
                             ForEach(model.files, id: \.self) { url in
                                 ShelfTile(url: url, model: model, selected: model.selection.contains(url))
+                                    .marqueeTile(url)
                                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                             }
                         }
                         .padding(10)
                         .animation(.spring(response: 0.32, dampingFraction: 0.75), value: model.files)
+                        .frame(maxWidth: .infinity, minHeight: 230, alignment: .top)
+                        .modifier(Marquee(selection: $model.selection))
                     }
-                    // Bấm vào chỗ trống để bỏ chọn
-                    .background(Color.clear.contentShape(Rectangle()).onTapGesture { model.selection.removeAll() })
                 }
             }
             .frame(height: 230)
@@ -276,8 +274,9 @@ struct ShelfView: View {
 
 /// Nút tròn đơn giản: nền xám mờ, trỏ vào thì sáng lên và icon đổi màu, bấm thì lún nhẹ.
 /// `action` nhận NSView của nút (để menu Share hiện ngay dưới nút).
-private struct RoundButton: View {
-    let symbol: String
+struct RoundButton: View {
+    var symbol = ""
+    var text = ""   // hiện chữ thay cho icon
     let help: String
     var destructive = false
     let action: (NSView?) -> Void
@@ -286,8 +285,10 @@ private struct RoundButton: View {
 
     var body: some View {
         Button { action(anchor.view) } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
+            Group {
+                if text.isEmpty { Image(systemName: symbol).font(.system(size: 15, weight: .medium)) }
+                else { Text(text).font(.system(size: 11, weight: .semibold, design: .rounded)) }
+            }
                 .foregroundStyle(hovering ? (destructive ? Color.red : Color.accentColor) : Color.primary)
                 .frame(width: 40, height: 40)
                 .background {
@@ -304,14 +305,70 @@ private struct RoundButton: View {
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.12), value: hovering)
         .help(help)
+        .accessibilityLabel(help)
     }
 }
 
-private struct PressScale: ButtonStyle {
+struct PressScale: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.9 : 1)
             .animation(.spring(response: 0.18, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+/// Kéo chuột từ chỗ trống để vẽ khung quét chọn như trên màn hình máy tính. Giữ ⌘ hoặc ⇧ thì cộng thêm vào nhóm đang chọn.
+/// Bấm vào chỗ trống: bỏ chọn.
+/// shortcut: không tự cuộn khi quét tới mép; cần khi hay để hàng chục file.
+struct Marquee: ViewModifier {
+    @Binding var selection: Set<URL>
+    /// Bắt đầu quét được cả từ trên ô file (khay thì không: kéo ô file là mang file đi)
+    var overTiles = false
+    @State private var rect: CGRect?
+    @State private var base: Set<URL> = []
+    @State private var frames: [URL: CGRect] = [:]
+
+    func body(content: Content) -> some View {
+        content
+            .background(Color.clear.contentShape(Rectangle())
+                .onTapGesture { selection.removeAll() }
+                .gesture(drag, including: overTiles ? .subviews : .all))
+            .simultaneousGesture(drag, including: overTiles ? .all : .subviews)
+            .overlay(alignment: .topLeading) {
+                if let rect {
+                    Rectangle().fill(Color.accentColor.opacity(0.15))
+                        .overlay(Rectangle().strokeBorder(Color.accentColor.opacity(0.7)))
+                        .frame(width: rect.width, height: rect.height)
+                        .offset(x: rect.minX, y: rect.minY)
+                        .allowsHitTesting(false)
+                }
+            }
+            .coordinateSpace(name: "marquee")
+            .onPreferenceChange(TileFrames.self) { frames = $0 }
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named("marquee"))
+            .onChanged { g in
+                if rect == nil { base = NSEvent.modifierFlags.isDisjoint(with: [.command, .shift]) ? [] : selection }
+                let r = CGRect(x: min(g.startLocation.x, g.location.x), y: min(g.startLocation.y, g.location.y),
+                               width: abs(g.translation.width), height: abs(g.translation.height))
+                rect = r
+                selection = base.union(frames.filter { $0.value.intersects(r) }.keys)
+            }
+            .onEnded { _ in rect = nil }
+    }
+}
+
+private struct TileFrames: PreferenceKey {
+    static var defaultValue: [URL: CGRect] = [:]
+    static func reduce(value: inout [URL: CGRect], nextValue: () -> [URL: CGRect]) { value.merge(nextValue()) { $1 } }
+}
+
+extension View {
+    /// Ô file mà khung quét chọn được
+    func marqueeTile(_ url: URL) -> some View {
+        background(GeometryReader { Color.clear.preference(key: TileFrames.self, value: [url: $0.frame(in: .named("marquee"))]) })
     }
 }
 

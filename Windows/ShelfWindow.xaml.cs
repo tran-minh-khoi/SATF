@@ -43,6 +43,11 @@ public partial class ShelfWindow : Window
         FileListBox.ContextMenuOpening += OnContextMenu;
         FileListBox.ContextMenu = new ContextMenu();   // nội dung tạo lúc mở
 
+        // Quét chọn từ chỗ trống trong khay
+        Marquee.Attach(ListArea, d => !Marquee.Inside<ListBoxItem>(d), () => _items
+            .Select(i => FileListBox.ItemContainerGenerator.ContainerFromItem(i)).OfType<ListBoxItem>()
+            .Select(c => new Marquee.Item(c, c.IsSelected, on => c.IsSelected = on)).ToList());
+
         Refresh();
         ApplyLanguage();
         AppSettings.Changed += ApplyLanguage;
@@ -241,7 +246,11 @@ public partial class ShelfWindow : Window
         _dragStart = e.GetPosition(null);
         _pendingSelect = null;
         var item = ItemAt(e);
-        if (item == null) { if (e.ClickCount == 1) FileListBox.UnselectAll(); return; }   // bấm chỗ trống: bỏ chọn
+        if (item == null)   // bấm chỗ trống: bỏ chọn (giữ Ctrl / Shift thì để quét thêm)
+        {
+            if (e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None) FileListBox.UnselectAll();
+            return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.None && FileListBox.SelectedItems.Contains(item) && FileListBox.SelectedItems.Count > 1 && e.ClickCount == 1)
         {
             _pendingSelect = item;
