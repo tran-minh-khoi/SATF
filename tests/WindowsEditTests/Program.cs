@@ -172,6 +172,12 @@ void AppSmoke(params string[] files)
         if (w.IsVisible) w.Close();
     }
     Pump(1);
+    // Thoát như nút Quit SATF
+    bool exited = false;
+    app.Exit += (s, e) => exited = true;
+    app.Shutdown();
+    if (!app.Dispatcher.HasShutdownStarted) System.Windows.Threading.Dispatcher.Run();
+    Check(exited, "app quits");
     Check(LogSize() == logBefore, "app logged no errors");
     if (LogSize() != logBefore) Console.WriteLine(File.ReadAllText(Crash.LogFile));
 }

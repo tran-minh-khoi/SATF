@@ -38,6 +38,9 @@ jobs:
           name: icons
           path: Windows
       - run: dotnet run --project tests/WindowsEditTests -c Release
+      - name: App log
+        if: failure()
+        run: Get-Content "$env:LOCALAPPDATA/SATF/logs/satf.log" -ErrorAction Continue
       - uses: actions/upload-artifact@v4
         if: always()
         with:
