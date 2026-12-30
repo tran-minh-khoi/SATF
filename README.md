@@ -23,7 +23,7 @@
     </picture>
   </a>
   <a href="https://launchstag.com/p/satf"><img alt="Featured on Launchstag" width="198" height="62" src="https://launchstag.com/badge-light.svg"></a>
-  <a href="https://www.trymacapps.com"><img alt="Featured on TryMacApps" width="200" height="67" src="https://www.trymacapps.com/badge.png"></a>
+  <a href="https://www.trymacapps.com/app/satf"><img alt="Featured on TryMacApps" width="200" height="67" src="https://www.trymacapps.com/badge.png"></a>
 </p>
 
 <p align="center">
