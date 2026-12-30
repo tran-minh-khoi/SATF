@@ -36,6 +36,9 @@ var thread = new Thread(() =>
     var png = Path.Combine(dir, "pic.png");
     var penc = new PngBitmapEncoder(); penc.Frames.Add(BitmapFrame.Create(bmp)); using (var fs = File.Create(png)) penc.Save(fs);
 
+    // "app": chỉ mở app. Chạy riêng, vì dồn chung với các bài chuyển đổi bên dưới thì tiến trình lỗi trong ntdll lúc kết thúc.
+    if (args is ["app"]) { AppSmoke(photo, png); return; }
+
     (int W, int H, bool Model) Info(string p)
     {
         using var fs = File.OpenRead(p);
@@ -91,8 +94,6 @@ var thread = new Thread(() =>
             Check(d.PageCount == 3 && d.Pages[0].Rotate == 90, "pdf rotated 90, 3 pages");
         }
     }
-
-    AppSmoke(photo, png);
 });
 thread.SetApartmentState(ApartmentState.STA);
 thread.Start();
@@ -120,7 +121,6 @@ void AppSmoke(params string[] files)
 
 void Use(App app, string[] files)
 {
-
     void Pump(double seconds, Func<bool>? until = null)
     {
         var end = DateTime.UtcNow.AddSeconds(seconds);

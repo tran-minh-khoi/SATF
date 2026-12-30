@@ -37,6 +37,7 @@ jobs:
           name: icons
           path: Windows
       - run: dotnet run --project tests/WindowsEditTests -c Release
+      - run: dotnet run --project tests/WindowsEditTests -c Release -- app
         timeout-minutes: 6   # app lỗi nặng thì hiện hộp thoại và đứng chờ
       - name: App log
         if: failure()
