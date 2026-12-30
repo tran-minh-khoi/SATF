@@ -10,12 +10,12 @@ using Image = System.Windows.Controls.Image;
 
 namespace SATF;
 
-/// Thông tin ủng hộ (giống bản Mac). Mã QR (assets/images/donate-qr.png) mở trang ủng hộ trên mktechvn.com:
+/// Thông tin ủng hộ (giống bản Mac). Mã QR (assets/images/donate-qr.png) mở trang ủng hộ trên apps.tranminhkhoi.dev:
 /// Ko-fi, PayPal, GitHub và chuyển khoản trong nước ở cùng một chỗ.
 public static class Donate
 {
     /// Mọi cách ủng hộ (Ko-fi, PayPal, GitHub, chuyển khoản) ở cùng một trang
-    public const string SupportPage = "https://mktechvn.com/support";
+    public const string SupportPage = "https://apps.tranminhkhoi.dev/support";
 }
 
 /// Cửa sổ "Ủng hộ SATF": logo, lời cảm ơn, mã QR và nút mở trang ủng hộ.

@@ -1,11 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Thông tin ủng hộ. Mã QR (assets/images/donate-qr.png) mở trang ủng hộ trên mktechvn.com:
+/// Thông tin ủng hộ. Mã QR (assets/images/donate-qr.png) mở trang ủng hộ trên apps.tranminhkhoi.dev:
 /// Ko-fi, PayPal, GitHub và chuyển khoản trong nước ở cùng một chỗ.
 enum Donate {
     /// Mọi cách ủng hộ (Ko-fi, PayPal, GitHub, chuyển khoản) ở cùng một trang
-    static let supportPage = URL(string: "https://mktechvn.com/support")!
+    static let supportPage = URL(string: "https://apps.tranminhkhoi.dev/support")!
 }
 
 final class DonateWindowController {

@@ -25,11 +25,11 @@
   <a href="https://www.trymacapps.com"><img alt="Featured on TryMacApps" width="200" height="67" src="https://www.trymacapps.com/badge.png"></a>
 </p>
 
-<p align="center"><a href="https://mktechvn.com/vi/satf"><b>Trang web</b></a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://apps.tranminhkhoi.dev/vi/satf"><b>Trang web</b></a> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://mktechvn.com/vi/satf#video"><img src="docs/images/promo.gif" alt="SATF: kéo file, lắc nhẹ, thả vào định dạng muốn đổi" width="300"></a>
-  <br><sub>▶ <a href="https://mktechvn.com/vi/satf#video">Xem video 30 giây</a></sub>
+  <a href="https://apps.tranminhkhoi.dev/vi/satf#video"><img src="docs/images/promo.gif" alt="SATF: kéo file, lắc nhẹ, thả vào định dạng muốn đổi" width="300"></a>
+  <br><sub>▶ <a href="https://apps.tranminhkhoi.dev/vi/satf#video">Xem video 30 giây</a></sub>
 </p>
 
 ---
@@ -156,7 +156,7 @@ Chi tiết xem [README tiếng Anh](README.md#build-from-source) và [CONTRIBUTI
 SATF miễn phí, mã nguồn mở và do một lập trình viên Việt Nam làm ra. Nếu app giúp bạn tiết kiệm thời gian, mọi cách ủng hộ (**chuyển khoản VietQR, Ko-fi, PayPal hay GitHub**) đều ở một trang:
 
 <p align="center">
-  <a href="https://mktechvn.com/vi/support"><img alt="Ủng hộ SATF" src="https://img.shields.io/badge/%E2%99%A5%20%E1%BB%A6ng%20h%E1%BB%99%20SATF-mktechvn.com%2Fsupport-e8505b?style=for-the-badge"></a>
+  <a href="https://apps.tranminhkhoi.dev/vi/support"><img alt="Ủng hộ SATF" src="https://img.shields.io/badge/%E2%99%A5%20%E1%BB%A6ng%20h%E1%BB%99%20SATF-apps.tranminhkhoi.dev%2Fsupport-e8505b?style=for-the-badge"></a>
 </p>
 
 Trong app, **Ủng hộ SATF…** (menu trên thanh menu / khay hệ thống) hiện mã QR mở đúng trang này. Tặng repo một ⭐ cũng là ủng hộ rất lớn. Muốn hợp tác, tài trợ tính năng hay đầu tư? Gửi thư tới [contact@tranminhkhoi.dev](mailto:contact@tranminhkhoi.dev).
@@ -167,4 +167,4 @@ Trong app, **Ủng hộ SATF…** (menu trên thanh menu / khay hệ thống) hi
 
 ## Tác giả
 
-**Tran Minh Khoi** · [mktechvn.com/satf](https://mktechvn.com/vi/satf) · [tranminhkhoi.dev](https://tranminhkhoi.dev) · [contact@tranminhkhoi.dev](mailto:contact@tranminhkhoi.dev)
+**Tran Minh Khoi** · [apps.tranminhkhoi.dev/satf](https://apps.tranminhkhoi.dev/vi/satf) · [tranminhkhoi.dev](https://tranminhkhoi.dev) · [contact@tranminhkhoi.dev](mailto:contact@tranminhkhoi.dev)

@@ -5,9 +5,9 @@ Secondary category:    Productivity
 Price:                 (chọn trong App Store Connect)
 Age rating:            4+ (trả lời "None" cho mọi mục)
 Copyright:             2026 Tran Minh Khoi
-Support URL:           https://mktechvn.com/en/satf/support   (Vietnamese: https://mktechvn.com/vi/satf/support)
-Marketing URL:         https://mktechvn.com/en/satf           (Vietnamese: https://mktechvn.com/vi/satf)
-Privacy Policy URL:    https://mktechvn.com/en/satf/privacy   (Vietnamese: https://mktechvn.com/vi/satf/privacy)
+Support URL:           https://apps.tranminhkhoi.dev/en/satf/support   (Vietnamese: https://apps.tranminhkhoi.dev/vi/satf/support)
+Marketing URL:         https://apps.tranminhkhoi.dev/en/satf           (Vietnamese: https://apps.tranminhkhoi.dev/vi/satf)
+Privacy Policy URL:    https://apps.tranminhkhoi.dev/en/satf/privacy   (Vietnamese: https://apps.tranminhkhoi.dev/vi/satf/privacy)
 App Privacy:           Data Not Collected
 Encryption:            Không (ITSAppUsesNonExemptEncryption = NO đã có trong Info.plist)
 Contact (App Review):  contact@tranminhkhoi.dev

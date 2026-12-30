@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <a href="https://mktechvn.com/en/satf"><b>Website</b></a> ·
+  <a href="https://apps.tranminhkhoi.dev/en/satf"><b>Website</b></a> ·
   <a href="#download">Download</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#what-it-converts">What it converts</a> ·
@@ -36,8 +36,8 @@
 </p>
 
 <p align="center">
-  <a href="https://mktechvn.com/en/satf#video"><img src="docs/images/promo.gif" alt="SATF in action: drag a file, shake it, drop it on a format" width="300"></a>
-  <br><sub>▶ <a href="https://mktechvn.com/en/satf#video">Watch the 30-second video</a></sub>
+  <a href="https://apps.tranminhkhoi.dev/en/satf#video"><img src="docs/images/promo.gif" alt="SATF in action: drag a file, shake it, drop it on a format" width="300"></a>
+  <br><sub>▶ <a href="https://apps.tranminhkhoi.dev/en/satf#video">Watch the 30-second video</a></sub>
 </p>
 
 ---
@@ -290,7 +290,7 @@ Pull requests, translations and ideas are welcome. Please read [CONTRIBUTING.md]
 SATF is free, open source and made by one developer in Vietnam. If it saves you time, every way to support it (**Ko-fi, PayPal, GitHub or bank transfer in Vietnam**) is on one page:
 
 <p align="center">
-  <a href="https://mktechvn.com/en/support"><img alt="Support SATF" src="https://img.shields.io/badge/%E2%99%A5%20Support%20SATF-mktechvn.com%2Fsupport-e8505b?style=for-the-badge"></a>
+  <a href="https://apps.tranminhkhoi.dev/en/support"><img alt="Support SATF" src="https://img.shields.io/badge/%E2%99%A5%20Support%20SATF-apps.tranminhkhoi.dev%2Fsupport-e8505b?style=for-the-badge"></a>
 </p>
 
 In the app, **Support SATF…** (menu bar / tray menu) shows a QR code to the same page. A ⭐ on this repo helps a lot too. Interested in partnering, sponsoring a feature or investing? Email [contact@tranminhkhoi.dev](mailto:contact@tranminhkhoi.dev).
@@ -303,7 +303,7 @@ SATF is released under the [MIT License](LICENSE). Bundled and optional third-pa
 
 Made with 🐾 by **Tran Minh Khoi**
 
-- SATF website: [mktechvn.com/satf](https://mktechvn.com/en/satf)
+- SATF website: [apps.tranminhkhoi.dev/satf](https://apps.tranminhkhoi.dev/en/satf)
 - Personal site: [tranminhkhoi.dev](https://tranminhkhoi.dev)
 - Email: [contact@tranminhkhoi.dev](mailto:contact@tranminhkhoi.dev)
 
