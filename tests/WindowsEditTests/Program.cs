@@ -149,6 +149,7 @@ void AppSmoke(params string[] files)
     shelf.ShowAndActivate();
     Pump(1.5);
     Check(shelf.IsVisible, "shelf opens");
+    Check(Find<System.Windows.Controls.Image>(shelf).Count(i => i.Source is BitmapSource b && Math.Max(b.PixelWidth, b.PixelHeight) == 80 && b.PixelWidth != b.PixelHeight) == files.Length, "shelf shows pictures, not icons");
     Shot(shelf, "shelf");
     shelf.Hide();
 

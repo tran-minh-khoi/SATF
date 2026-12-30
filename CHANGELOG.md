@@ -14,6 +14,7 @@ All notable changes to SATF are listed here. Versions follow [Semantic Versionin
 ### Added
 - **Merge PDF and Stack show your files first**: a window lists every selected file with a thumbnail. Drag them (or use the arrows) into the order you want, remove some, or drop more files in (Mac and Windows).
 - **Drag to select**: draw a box with the mouse to select files, on the Shelf and in the Rotate and Resize windows (Mac and Windows).
+- **The Shelf shows pictures**: files on the Shelf now appear as thumbnails instead of plain file icons (images and PDFs on Windows; also videos and documents on the Mac).
 - **Rotate with a preview**: turn left 90°, right 90° or 180°, as many times as you like, and see the result before saving. With several files, all are selected at first; click to pick just some, like on the Shelf, and each file keeps its own angle. Works for images and PDFs (Mac and Windows).
 - **Resize with a slider**: choose how many percent to reduce by, and see the new file size before saving. With several files, each can have its own percent (Mac and Windows).
 

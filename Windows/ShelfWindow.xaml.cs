@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -15,11 +16,18 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 
 namespace SATF;
 
-public class ShelfItem
+public class ShelfItem : INotifyPropertyChanged
 {
+    private ImageSource? _icon;
+    public event PropertyChangedEventHandler? PropertyChanged;
     public string Path { get; set; } = "";
     public string Name => System.IO.Path.GetFileName(Path);
-    public ImageSource? Icon { get; set; }
+    /// Icon file, thay bằng hình thu nhỏ khi tải xong
+    public ImageSource? Icon
+    {
+        get => _icon;
+        set { _icon = value; PropertyChanged?.Invoke(this, new(nameof(Icon))); }
+    }
 }
 
 /// Khay: cùng cách dùng với bản Mac. Bấm / Ctrl-bấm / Shift-bấm để chọn, Ctrl+A chọn tất cả,
@@ -93,6 +101,7 @@ public partial class ShelfWindow : Window
     public void AddFiles(IEnumerable<string> filePaths)
     {
         int at = 0;
+        var added = new List<ShelfItem>();
         foreach (var p in filePaths)
         {
             if (!File.Exists(p) && !Directory.Exists(p)) continue;
@@ -105,10 +114,26 @@ public partial class ShelfWindow : Window
             }
             var item = new ShelfItem { Path = p, Icon = UI.FileIcon(p) };
             _items.Insert(at++, item);
+            added.Add(item);
             // File mới vào khay: phóng nhẹ từ nhỏ lên
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => PopIn(item));
         }
         if (at > 0) FileListBox.ScrollIntoView(_items[0]);
+        if (added.Count > 0) EditPreviewWindow.RunSta(() => LoadThumbnails(added));
+    }
+
+    private void LoadThumbnails(List<ShelfItem> items)
+    {
+        const FileAttributes onlineOnly = (FileAttributes)0x400000;   // file OneDrive chưa tải về: đọc là bắt tải cả file
+        foreach (var item in items)
+        {
+            try
+            {
+                if (File.GetAttributes(item.Path).HasFlag(onlineOnly)) continue;
+                if (Converter.Thumbnail(item.Path, 80) is { } picture) Dispatcher.BeginInvoke(() => item.Icon = picture);
+            }
+            catch { }   // file hỏng, khoá mật khẩu: giữ icon
+        }
     }
 
     private void PopIn(ShelfItem item)

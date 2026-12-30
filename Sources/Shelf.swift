@@ -380,9 +380,7 @@ struct ShelfTile: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                .resizable()
-                .frame(width: 42, height: 42)
+            FileThumbnail(url: url, side: 42)
                 .scaleEffect(hovering ? 1.06 : 1)
             Text(url.lastPathComponent)
                 .font(.system(size: 10))

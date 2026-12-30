@@ -215,7 +215,7 @@ public partial class EditPreviewWindow : Window
         });
     }
 
-    private static void RunSta(Action work)
+    internal static void RunSta(Action work)
     {
         var thread = new Thread(() => work()) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
