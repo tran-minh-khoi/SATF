@@ -9,6 +9,11 @@ All notable changes to SATF are listed here. Versions follow [Semantic Versionin
 - No automatic updates, add-ons, support window or uninstaller (the App Store handles these). Excel & PowerPoint conversion is not available.
 - `build-appstore.sh` builds a signed `.pkg`; listing text, review notes and screenshots in `appstore/`.
 
+## [2.0.1] — 2026-12-30
+
+### Changed
+- The support window (button and QR code) now opens **apps.tranminhkhoi.dev/support**, the new home of the SATF pages (Mac and Windows).
+
 ## [2.0.0] — 2026-12-30
 
 ### Added
